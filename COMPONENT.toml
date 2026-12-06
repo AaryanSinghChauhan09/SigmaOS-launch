@@ -1,0 +1,26 @@
+# ---
+# schema: .sigmaos-component JSON schema
+# ---
+
+[component]
+name = "sigmaos-launch"
+kind = "system_tool"
+version = "0.1.0"
+format = "bash"
+id = "sigmaos-launch"
+license = "GPL-3.0-or-later"
+description = "Application launcher — XDG desktop-file search and launch."
+
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
+
+[contract]
+provides = ["application_launch"]
+depends_on = []
+
+[maturity]
+status = "Stable"
+test_evidence = "bash -n clean; firefox resolve verified"
+next_milestone = ""

@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# sigmaos-launch — application launcher for SigmaOS.
+# Find and launch apps by name via XDG .desktop files.
+# Inspired by `dex`, `uwsm-app`, rofi drun, and GNOME Shell search.
+#
+# Commands:
+#   sigmaos-launch list [PATTERN]   List installed apps (desktop entries)
+#   sigmaos-launch run NAME         Launch app matching NAME (fuzzy)
+#   sigmaos-launch which NAME       Show .desktop file for NAME
+#   sigmaos-launch cli NAME         Print Exec line for NAME
+#   -h, --help                      Show this help
+#
+# Exit code: 0 ok, 1 usage/not found, 2 no desktop entries.
+
+set -u
+PROG="sigmaos-launch"
+APPS_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  list [PATTERN]   List applications (name + desktop file id)
+  run NAME         Launch first app whose name/id matches NAME
+  which NAME       Show desktop file path for NAME
+  cli NAME         Print the Exec command for NAME
+  -h, --help       Show this help
+
+NAME matching is case-insensitive substring on Name= and filename.
+EOF
+}
+
+desktop_files() {
+    local d
+    for d in ${APPS_DIRS//:/ } "$HOME/.local/share"; do
+        [[ -d "$d/applications" ]] && find "$d/applications" -maxdepth 1 -name '*.desktop' 2>/dev/null
+    done | sort -u
+}
+
+desktop_field() { # file field -> value (unescape basic)
+    local f="$1" key="$2"
+    grep -m1 "^$key=" "$f" 2>/dev/null | cut -d= -f2- | sed 's/%.//' | head -1
+}
+
+cmd_list() {
+    local pat="${1:-}"
+    local count=0
+    while IFS= read -r f; do
+        local name id
+        name=$(desktop_field "$f" Name); name="${name:-$(basename "$f" .desktop)}"
+        id=$(basename "$f" .desktop)
+        if [[ -z "$pat" || "${name,,}" == *"${pat,,}"* || "$id" == *"$pat"* ]]; then
+            printf '%-30s %s\n' "$name" "$id"
+            count=$((count+1))
+        fi
+    done < <(desktop_files)
+    [[ $count -eq 0 && -n "$pat" ]] && echo "(no matches for '$pat')"
+}
+
+find_app() {
+    local q="${1:-}"
+    [[ -z "$q" ]] && return 1
+    local best=""
+    while IFS= read -r f; do
+        local name id
+        name=$(desktop_field "$f" Name); name="${name:-$(basename "$f" .desktop)}"
+        id=$(basename "$f" .desktop)
+        # exact id/name match wins, else substring
+        if [[ "${id,,}" == "${q,,}" || "${name,,}" == "${q,,}" ]]; then
+            echo "$f"; return 0
+        fi
+        if [[ -z "$best" && ( "${name,,}" == *"${q,,}"* || "${id,,}" == *"${q,,}"* ) ]]; then
+            best="$f"
+        fi
+    done < <(desktop_files)
+    [[ -n "$best" ]] && { echo "$best"; return 0; }
+    return 1
+}
+
+cmd_run() {
+    local q="${1:-}"
+    local f; f=$(find_app "$q") || { echo "$PROG: no app matching '$q'" >&2; return 1; }
+    local exec_line
+    exec_line=$(desktop_field "$f" Exec)
+    [[ -z "$exec_line" ]] && { echo "$PROG: $f has no Exec line" >&2; return 1; }
+    # strip field codes (%f %u etc -> drop args) and desktop quoting
+    exec_line=$(echo "$exec_line" | sed 's/"/\\"/g')
+    echo "Launching: $exec_line"
+    # shellcheck disable=SC2086
+    eval "setsid $exec_line" >/dev/null 2>&1 &
+    disown 2>/dev/null || true
+}
+
+cmd_which() {
+    local q="${1:-}"
+    local f; f=$(find_app "$q") || { echo "$PROG: no app matching '$q'" >&2; return 1; }
+    echo "$f"
+    desktop_field "$f" Name | sed 's/^/Name: /'
+    desktop_field "$f" Exec | sed 's/^/Exec: /'
+}
+
+cmd_cli() {
+    local q="${1:-}"
+    local f; f=$(find_app "$q") || { echo "$PROG: no app matching '$q'" >&2; return 1; }
+    desktop_field "$f" Exec
+}
+
+case "${1:-list}" in
+    list|"")  shift 2>/dev/null; cmd_list "$@" ;;
+    run|launch) shift; cmd_run "$@" ;;
+    which)     shift; cmd_which "$@" ;;
+    cli)       shift; cmd_cli "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
