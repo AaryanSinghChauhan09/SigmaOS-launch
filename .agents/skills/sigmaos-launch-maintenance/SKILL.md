@@ -1,6 +1,6 @@
 ---
 name: sigmaos-launch-maintenance
-description: Maintain SigmaOS-launch (sigmaos): Application launcher — XDG desktop-file search and launch.
+description: "Maintain SigmaOS-launch (sigmaos): Application launcher — XDG desktop-file search and launch."
 ---
 
 # SigmaOS-launch Maintenance & Parity Skill
