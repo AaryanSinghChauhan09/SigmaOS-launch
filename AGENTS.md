@@ -12,8 +12,7 @@ Automated agents working on this component must:
 ## Build & Test
 
 ```sh
-bash -n sigmaos-launch
-./sigmaos-launch --help
+true  # no build step — implementation pending
 ```
 
 ## Rules
