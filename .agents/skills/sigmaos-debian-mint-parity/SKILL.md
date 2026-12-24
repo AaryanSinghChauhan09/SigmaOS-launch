@@ -1,6 +1,6 @@
 ---
 name: sigmaos-debian-mint-parity
-description: Debian trixie and Linux Mint parity rules for SigmaOS-launch (sigmaos, Rust).
+description: Debian trixie and Linux Mint parity rules for SigmaOS-launch (sigmaos, Shell).
 ---
 
 # SigmaOS-launch — Debian & Linux Mint Parity Skill
@@ -10,7 +10,7 @@ Apply this skill when aligning `SigmaOS-launch` (`Desktop Environment, Wayland, 
 ## 1. Domain Parity Benchmarks (Internal Reference Only)
 
 - **Debian Benchmark:** Debian Desktop Tasks (`tasksel`), XDG Base Directory compliance, and PipeWire + WirePlumber audio
-- **Linux Mint Benchmark:** Linux Mint Cinnamon/XApp ergonomics, `mintdesktop`, `mintwelcome` first-run polish, and cohesive Mint-Y theming
+- **Linux Mint Benchmark:** Linux Mint Cinnamon/XApp (`mintwelcome`), Pop!_OS `COSMIC`/`pop-shell`/`hidpi-daemon`, and Bodhi `Moksha`/low-RAM ergonomics
 - **Contract:** `provides`: `application_launch` · `depends_on`: none
 
 ## 2. Packaging, FHS & Identity Rules
